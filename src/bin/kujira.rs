@@ -1,10 +1,10 @@
-//! edcore CLI: 動作確認とベンチ。
-use edcore::sys::{current_rss, usage};
-use edcore::*;
+//! kujira CLI: 動作確認とベンチ。
+use kujira_core::sys::{current_rss, usage};
+use kujira_core::*;
 use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
-const HELP: &str = "edcore <command>
+const HELP: &str = "kujira <command>
   info  FILE [--enc E] [--no-release]        インデックス構築時間・行数・メモリ
   view  FILE LINE [N] [--enc E]               行を表示
   edit  FILE -o OUT [--enc E] [--save-enc E] [--nl keep|lf|crlf|cr] [--bom|--no-bom] OP...
@@ -369,7 +369,7 @@ fn bench_edit(a: &Args) {
     }
     println!("1000 random 100-line windows after edits: {:.1} µs/window", t.elapsed().as_secs_f64() * 1e6 / 1000.0);
     let _ = v;
-    let tmp = std::env::temp_dir().join("edcore-bench-save.out");
+    let tmp = std::env::temp_dir().join("kujira-bench-save.out");
     let t = Instant::now();
     let rep = d.save(&tmp, d.default_save_options()).unwrap();
     println!("save (edited): {:?} {} raw={}", t.elapsed(), mb(rep.bytes), mb(rep.raw_bytes));

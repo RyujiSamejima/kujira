@@ -147,7 +147,7 @@ fn temp_file() -> io::Result<File> {
     let dir = std::env::temp_dir();
     loop {
         let name = format!(
-            "edcore-{}-{}-{}.tmp",
+            "kujira-{}-{}-{}.tmp",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed),
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0)

@@ -131,7 +131,7 @@ impl Document {
         let s2 = src.clone();
         let cfg = opts.index;
         let builder = std::thread::Builder::new()
-            .name("edcore-index".into())
+            .name("kujira-index".into())
             .spawn(move || s2.build_index(cfg.chunk, cfg.release_pages))?;
         let mut d = Self::with_sources(src, None, opts)?;
         d.builder = Some(builder);

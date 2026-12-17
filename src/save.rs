@@ -89,7 +89,7 @@ impl Document {
     pub fn save(&self, path: impl AsRef<Path>, opts: SaveOptions) -> io::Result<SaveReport> {
         let path = path.as_ref();
         let mut tmp = path.as_os_str().to_owned();
-        tmp.push(".edcore-tmp");
+        tmp.push(".kujira-tmp");
         let tmp = std::path::PathBuf::from(tmp);
         let f = std::fs::File::create(&tmp)?;
         let mut w = io::BufWriter::with_capacity(1 << 20, f);

@@ -1,7 +1,15 @@
 [package]
-name = "edcore"
+name = "kujira-core"
 version = "0.1.0"
 edition = "2024"
+description = "Memory-frugal core for editing multi-GB text files (sparse line index, piece table, encodings)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/RyujiSamejima/kujira"
+readme = "README.md"
+
+[[bin]]
+name = "kujira"
+path = "src/bin/kujira.rs"
 
 [dependencies]
 encoding_rs = "0.8.44"

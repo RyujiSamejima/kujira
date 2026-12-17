@@ -21,17 +21,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
-name = "edcore"
-version = "0.1.0"
-dependencies = [
- "encoding_rs",
- "libc",
- "memchr",
- "memmap2",
- "tempfile",
-]
-
-[[package]]
 name = "encoding_rs"
 version = "0.8.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -70,6 +59,17 @@ dependencies = [
  "cfg-if",
  "libc",
  "r-efi",
+]
+
+[[package]]
+name = "kujira-core"
+version = "0.1.0"
+dependencies = [
+ "encoding_rs",
+ "libc",
+ "memchr",
+ "memmap2",
+ "tempfile",
 ]
 
 [[package]]

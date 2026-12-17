@@ -1,6 +1,6 @@
-use edcore::codec::{decode_all, TextEncoder};
-use edcore::scan::JIS_ESC;
-use edcore::*;
+use kujira_core::codec::{decode_all, TextEncoder};
+use kujira_core::scan::JIS_ESC;
+use kujira_core::*;
 use std::io::Write;
 
 struct Rng(u64);
@@ -373,7 +373,7 @@ fn stream_edit_while_growing() {
 
 #[test]
 fn detect_encodings() {
-    use edcore::encoding::detect;
+    use kujira_core::encoding::detect;
     let s = "日本語のテキストです。\r\nこんにちは、世界。漢字とかなカナ。\r\n";
     for e in Encoding::ALL {
         let b = encode(e, s);

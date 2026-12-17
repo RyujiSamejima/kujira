@@ -1,4 +1,6 @@
-# edcore — 巨大テキスト省メモリ編集コア(Rust)
+# kujira — 巨大テキスト省メモリ編集コア(Rust)
+
+crate 名は `kujira-core`(crates.io の `kujira` は別プロジェクトが使用済み)、CLI は `kujira`。
 
 GB 級のファイルを、ファイルサイズにほぼ依存しないメモリで表示・編集するためのコア。
 UI は持たない(将来 Tauri フロントから使う想定)。動作確認用 CLI とベンチ付き。
@@ -15,7 +17,7 @@ UI は持たない(将来 Tauri フロントから使う想定)。動作確認�
 | `document.rs` | 行単位ピーステーブル(元 / 追加 / ストリーム)、編集、Undo/Redo(逆コマンド = 文書行 + ピース列) |
 | `save.rs` | 保存(エンコーディング・BOM・改行変換)。同じエンコーディング+改行そのままなら元バイトを直接書き戻す |
 | `codec.rs` | デコード/エンコード(encoding_rs、UTF-16/32 書き出しと UTF-32 読みは自前)、改行変換 |
-| `bin/edcore.rs` | CLI / ベンチ |
+| `bin/kujira.rs` | CLI / ベンチ |
 
 ### 設計メモ(合意済み設計からの具体化)
 - 追加バッファは内部形式 `[行末種別1B][UTF-8本文]\n` のレコード列。行末種別を別に持つので、CR 行の直後に LF で始まる行を書いても CRLF と誤認しない。
@@ -28,13 +30,13 @@ UI は持たない(将来 Tauri フロントから使う想定)。動作確認�
 
 ```
 cargo build --release
-./target/release/edcore info FILE
-./target/release/edcore view FILE 1000000 20
-./target/release/edcore edit in.txt -o out.txt --save-enc shift_jis --nl crlf 'ins:0:0:hello\n' undo redo
-adb logcat | ./target/release/edcore tail          # 毎秒 CPU%/メモリを stderr へ
-./target/release/edcore bench gen /tmp/big.log 1024
-./target/release/edcore bench edit /tmp/big.log --n 10000
-./target/release/edcore bench loggen --rate 1000 --secs 12 | ./target/release/edcore tail
+./target/release/kujira info FILE
+./target/release/kujira view FILE 1000000 20
+./target/release/kujira edit in.txt -o out.txt --save-enc shift_jis --nl crlf 'ins:0:0:hello\n' undo redo
+adb logcat | ./target/release/kujira tail          # 毎秒 CPU%/メモリを stderr へ
+./target/release/kujira bench gen /tmp/big.log 1024
+./target/release/kujira bench edit /tmp/big.log --n 10000
+./target/release/kujira bench loggen --rate 1000 --secs 12 | ./target/release/kujira tail
 ```
 
 ## テスト(`cargo test`)
@@ -66,3 +68,7 @@ adb logcat | ./target/release/edcore tail          # 毎秒 CPU%/メモリを st
 - エンコーディング自動判定はヒューリスティック(BOM なし UTF-16 は ASCII の 0x00 頼み、SJIS/EUC はデコードエラー数比較)。
 - 保存先が開いている元ファイル自身の場合、Unix では rename で置換(mmap は旧 inode を見続ける)。保存後に開き直す処理は呼び出し側。Windows は未対応(使用中ファイルの置換・一時ファイル削除)。
 - ISO-2022-JP で書き出すと、encoding_rs の仕様で半角カナは全角になる。表現できない文字は '?' にして数を返す。
+
+## ライセンス
+
+MIT または Apache-2.0 のいずれか(`LICENSE-MIT` / `LICENSE-APACHE`)。
