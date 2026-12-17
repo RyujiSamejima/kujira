@@ -71,4 +71,4 @@ adb logcat | ./target/release/kujira tail          # 毎秒 CPU%/メモリを st
 
 ## ライセンス
 
-MIT または Apache-2.0 のいずれか(`LICENSE-MIT` / `LICENSE-APACHE`)。
+MIT(`LICENSE`)。
