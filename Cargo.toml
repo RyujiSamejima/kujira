@@ -1,0 +1,16 @@
+[package]
+name = "edcore"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+encoding_rs = "0.8.44"
+libc = "0.2.191"
+memchr = "2.8.4"
+memmap2 = "0.9.12"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[profile.release]
+debug = 1
