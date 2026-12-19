@@ -1,0 +1,10 @@
+[package]
+name = "kujira-highlight"
+version = "0.1.0"
+description = "Line-state syntax highlighting for kujira (syntect-style, frontend-agnostic)"
+publish = false
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
