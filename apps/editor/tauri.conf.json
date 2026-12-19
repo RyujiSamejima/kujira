@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "kujira-editor",
+  "version": "0.1.0",
+  "identifier": "com.ryujisamejima.kujira.editor",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "kujira editor", "url": "editor.html", "width": 1000, "height": 700 }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.png"] }
+}

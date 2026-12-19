@@ -1,0 +1,16 @@
+[package]
+name = "kujira-editor"
+version = "0.1.0"
+description = "kujira sample: editor (Tauri, thin frontend, IME check)"
+publish = false
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+kujira-core = { path = "../../crates/kujira-core" }
+kujira-lsp = { path = "../../crates/kujira-lsp" }

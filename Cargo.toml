@@ -1,24 +1,11 @@
-[package]
-name = "kujira-core"
-version = "0.1.0"
+[workspace]
+resolver = "3"
+members = ["crates/kujira-core", "crates/kujira-lsp", "crates/kujira-highlight", "apps/editor", "apps/logview"]
+
+[workspace.package]
 edition = "2024"
-description = "Memory-frugal core for editing multi-GB text files (sparse line index, piece table, encodings)"
 license = "MIT"
 repository = "https://github.com/RyujiSamejima/kujira"
-readme = "README.md"
-
-[[bin]]
-name = "kujira"
-path = "src/bin/kujira.rs"
-
-[dependencies]
-encoding_rs = "0.8.44"
-libc = "0.2.191"
-memchr = "2.8.4"
-memmap2 = "0.9.12"
-
-[dev-dependencies]
-tempfile = "3.27.0"
 
 [profile.release]
 debug = 1

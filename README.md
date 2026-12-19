@@ -3,9 +3,58 @@
 crate 名は `kujira-core`(crates.io の `kujira` は別プロジェクトが使用済み)、CLI は `kujira`。
 
 GB 級のファイルを、ファイルサイズにほぼ依存しないメモリで表示・編集するためのコア。
-UI は持たない(将来 Tauri フロントから使う想定)。動作確認用 CLI とベンチ付き。
+コアは UI を持たない。動作確認用 CLI とベンチ、Tauri のサンプルアプリ 2 種(ログビューア / エディタ)付き。
 
-## 構成
+## リポジトリ構成(Cargo ワークスペース)
+
+| パス | 中身 |
+|---|---|
+| `crates/kujira-core` | コア本体(下表)+ CLI `kujira` |
+| `crates/kujira-lsp` | LSP クライアント(枠)。Content-Length フレーミング、UTF-8⇔UTF-16 列変換、プロセス起動 + initialize + didOpen/didChange/didClose、巨大ファイルでは使わない判定 |
+| `crates/kujira-highlight` | 行状態型ハイライト(枠)。syntect 型の `Highlighter` trait と、k 行ごとのチェックポイント |
+| `apps/logview` | サンプル: ログビューア(標準入力対応、末尾追従) |
+| `apps/editor` | サンプル: エディタ(IME 確認用) |
+| `apps/ui` | 2 つのサンプル共通の薄いフロント(素の HTML/JS、ビルド不要) |
+
+### LSP の置き場所
+言語サーバーは別プロセス(stdio)なので、WebView ではなく Tauri のバックエンド(Rust)で動かし、フロントへは結果だけを渡す。
+コアの列は行内 UTF-8 バイト位置なので、initialize で `positionEncodings: ["utf-8","utf-16"]` を出し、utf-8 が通ればそのまま、だめなら `position.rs` で変換する。
+`didOpen` は全文送信なので、`LspPolicy::max_bytes`(仮置き 16MiB)を超えるファイルでは LSP を使わない。
+
+## サンプルアプリ(Tauri 2)
+
+前提: Rust と、Linux なら WebKitGTK 4.1 の開発パッケージ(`libwebkit2gtk-4.1-dev` など)。Mac は追加の準備は不要(WKWebView)。
+フロントはビルド不要の素の HTML/JS なので、npm も `tauri-cli` も要らない(`cargo build` だけ)。
+
+```
+cargo build --release -p kujira-logview -p kujira-editor
+
+# ログビューア: 標準入力を末尾に追記しながら表示(既定 10 回/秒で更新通知)
+adb logcat | ./target/release/kujira-logview [--enc shift_jis] [--interval-ms 100]
+./target/release/kujira-logview some.log          # ファイルも可
+
+# エディタ
+./target/release/kujira-editor some.txt
+```
+
+設計:
+- DOM は見えている行だけ。スクロールは自前(ブラウザの要素高さ上限を超える行数でも動くように)。フロントは `view(first, n)` で表示窓だけを取る。
+- ログビューアは、バックエンドの 1 スレッドが行数の変化を見て `grew` イベント(行数つき)を送る。変化がなければ何も送らない。
+- エディタの列は JS の文字列単位(UTF-16)でやり取りし、UTF-8 への変換は Rust 側で行う。
+- IME: 入力は隠し textarea(キャレット位置に置くので候補ウィンドウもそこに出る)。未確定文字列はフロントだけで行に重ねて描画し、`compositionend` で確定文字列を 1 回だけ `replace` する。`isComposing` / `keyCode 229` の keydown と、`*Composition*` 系の input は無視する。画面下の「IMEログ」に composition/input/keydown の順序を出すので、Mac(WKWebView)での挙動確認に使う。
+- 編集・キャレット移動は 1 本の Promise 列で直列化している(連打で順序が入れ替わらないように)。
+- 改行を入力すると、その行の改行コード(CRLF ファイルなら CRLF)にそろえる。
+- 保存は元と同じエンコーディング・BOM・改行で上書きし、開き直す(Undo 履歴はそこで切れる)。
+
+確認済み(2026-12-19, Linux クラウドコンテナ + Xvfb + WebKitGTK):
+- ログビューア: `seq` 10 万行のパイプ表示と末尾追従。
+- エディタ: クリック・入力・Enter・Backspace・矢印・Undo・保存(CRLF ファイルへの改行入力で CRLF になる)。
+- IME: Chromium(Playwright + CDP の `Input.imeSetComposition`)で、変換中は文書を変えず、確定時に 1 回だけ挿入されることを確認。**Mac の WKWebView + 日本語 IME は未確認**。
+- 1000 行/秒の流し込み時の CPU(Xvfb のソフトウェア描画): 本体プロセス 約 3%、WebKit の描画プロセス 約 23%(10 回/秒)。20 回/秒だと 約 5% / 約 43%。何も来ていない時は 0.3% / 0.6%。GPU のある Mac では描画側はもっと軽いはず(推測、未計測)。
+
+未実装: 範囲選択・コピー、検索、ファイルを開くダイアログ、ハイライト・LSP のアプリへの組み込み、巨大 1 行の折返し。
+
+## コアの構成(`crates/kujira-core`)
 
 | ファイル | 役割 |
 |---|---|
@@ -29,7 +78,7 @@ UI は持たない(将来 Tauri フロントから使う想定)。動作確認�
 ## CLI
 
 ```
-cargo build --release
+cargo build --release -p kujira-core
 ./target/release/kujira info FILE
 ./target/release/kujira view FILE 1000000 20
 ./target/release/kujira edit in.txt -o out.txt --save-enc shift_jis --nl crlf 'ins:0:0:hello\n' undo redo

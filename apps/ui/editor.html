@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>kujira editor</title><link rel="stylesheet" href="style.css"></head>
+<body>
+  <div class="bar">
+    <input type="text" id="path" placeholder="ファイルのパス" spellcheck="false">
+    <button id="open">開く</button><button id="save">保存 (⌘S)</button>
+    <input type="text" id="goto" placeholder="行へ" size="8" style="flex:0">
+    <label><input type="checkbox" id="showlog" checked> IMEログ</label>
+  </div>
+  <div class="view" id="view"></div>
+  <div class="bar"><span id="pos"></span><span id="count"></span><span id="enc"></span><span id="mem"></span><span id="msg"></span></div>
+  <pre id="log"></pre>
+  <script type="module" src="editor.js"></script>
+</body></html>
