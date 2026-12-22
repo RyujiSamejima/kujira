@@ -5,8 +5,9 @@ use crate::codec::{NewlineConv, TextDecoder, TextEncoder};
 use crate::document::{Document, Src};
 use crate::encoding::Encoding;
 use crate::scan::{Term, JIS_ESC};
+use std::fs::File;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NewlineMode {
@@ -80,24 +81,52 @@ impl<W: Write> Out<'_, W> {
     }
 }
 
+/// `<path>.kujira-tmp-<pid>-<n>` を新規作成する(既にある名前は避け、他のファイルを上書きしない)。
+fn create_sibling_tmp(path: &Path) -> io::Result<(PathBuf, File)> {
+    let mut n = 0u32;
+    loop {
+        let mut name = path.as_os_str().to_owned();
+        name.push(format!(".kujira-tmp-{}-{n}", std::process::id()));
+        match File::create_new(&name) {
+            Ok(f) => return Ok((name.into(), f)),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => n += 1,
+            Err(e) => return Err(e),
+        }
+    }
+}
+
 impl Document {
     pub fn default_save_options(&self) -> SaveOptions {
         SaveOptions { encoding: self.encoding(), bom: self.has_bom(), newline: NewlineMode::Keep }
     }
 
-    /// 一時ファイルに書いてから置き換える。
+    /// 同じディレクトリの一時ファイルに書いてから置き換える。
+    /// 既存ファイルのパーミッションは引き継ぎ、シンボリックリンクはリンク先を置き換える。
     pub fn save(&self, path: impl AsRef<Path>, opts: SaveOptions) -> io::Result<SaveReport> {
-        let path = path.as_ref();
-        let mut tmp = path.as_os_str().to_owned();
-        tmp.push(".kujira-tmp");
-        let tmp = std::path::PathBuf::from(tmp);
-        let f = std::fs::File::create(&tmp)?;
+        let path = match std::fs::canonicalize(path.as_ref()) {
+            Ok(p) => p,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => path.as_ref().to_path_buf(),
+            Err(e) => return Err(e),
+        };
+        let (tmp, f) = create_sibling_tmp(&path)?;
+        let rep = self.write_and_replace(f, &tmp, &path, opts);
+        if rep.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
+        rep
+    }
+
+    fn write_and_replace(&self, f: File, tmp: &Path, path: &Path, opts: SaveOptions) -> io::Result<SaveReport> {
+        #[cfg(unix)]
+        if let Ok(m) = std::fs::metadata(path) {
+            f.set_permissions(m.permissions())?;
+        }
         let mut w = io::BufWriter::with_capacity(1 << 20, f);
         let rep = self.save_to(&mut w, opts)?;
         let f = w.into_inner().map_err(|e| e.into_error())?;
         f.sync_all()?;
         drop(f);
-        std::fs::rename(&tmp, path)?;
+        std::fs::rename(tmp, path)?;
         Ok(rep)
     }
 
