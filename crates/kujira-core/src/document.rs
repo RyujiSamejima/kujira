@@ -273,7 +273,7 @@ impl Document {
         let total = self.line_count();
         let mut out = Vec::new();
         let mut line = first;
-        let end = (first + n).min(total);
+        let end = first.saturating_add(n).min(total);
         while line < end {
             let Some((i, off)) = self.locate(line) else { break };
             let p = self.pieces[i];

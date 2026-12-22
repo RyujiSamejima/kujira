@@ -274,7 +274,7 @@ impl Source {
     pub fn spans(&self, from: u64, count: u64) -> Vec<Span> {
         let lc = self.line_count();
         let terms = self.terms();
-        let to = (from + count).min(lc);
+        let to = from.saturating_add(count).min(lc);
         if from >= to {
             return Vec::new();
         }
