@@ -1,0 +1,22 @@
+[package]
+name = "kujira-gpui"
+version = "0.1.0"
+description = "kujira sample: editor / log viewer (GPUI, no WebView)"
+publish = false
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Mac で Xcode の Metal ツールチェーンが無い時用(シェーダーを起動時にコンパイルする)
+runtime_shaders = ["gpui_platform/runtime_shaders"]
+
+[dependencies]
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit", "wayland", "x11"] }
+kujira-core = { path = "../../crates/kujira-core" }
+kujira-lsp = { path = "../../crates/kujira-lsp" }
+unicode-segmentation = "1"
+
+[dev-dependencies]
+gpui = { version = "0.3.0", features = ["test-support"] }
+tempfile = "3.27.0"

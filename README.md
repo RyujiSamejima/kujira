@@ -3,7 +3,7 @@
 crate 名は `kujira-core`(crates.io の `kujira` は別プロジェクトが使用済み)、CLI は `kujira`。
 
 GB 級のファイルを、ファイルサイズにほぼ依存しないメモリで表示・編集するためのコア。
-コアは UI を持たない。動作確認用 CLI とベンチ、Tauri のサンプルアプリ 2 種(ログビューア / エディタ)付き。
+コアは UI を持たない。動作確認用 CLI とベンチ、Tauri のサンプルアプリ 2 種(ログビューア / エディタ)、GPUI 版のサンプル 1 種付き。
 
 ## リポジトリ構成(Cargo ワークスペース)
 
@@ -14,6 +14,7 @@ GB 級のファイルを、ファイルサイズにほぼ依存しないメモ�
 | `crates/kujira-highlight` | 行状態型ハイライト(枠)。syntect 型の `Highlighter` trait と、k 行ごとのチェックポイント |
 | `apps/logview` | サンプル: ログビューア(標準入力対応、末尾追従) |
 | `apps/editor` | サンプル: エディタ(IME 確認用) |
+| `apps/gpui` | サンプル: エディタ兼ログビューアの GPUI 版(WebView なし) |
 | `apps/ui` | 2 つのサンプル共通の薄いフロント(素の HTML/JS、ビルド不要) |
 
 ### LSP の置き場所
@@ -53,6 +54,37 @@ adb logcat | ./target/release/kujira-logview [--enc shift_jis] [--interval-ms 10
 - 1000 行/秒の流し込み時の CPU(Xvfb のソフトウェア描画): 本体プロセス 約 3%、WebKit の描画プロセス 約 23%(10 回/秒)。20 回/秒だと 約 5% / 約 43%。何も来ていない時は 0.3% / 0.6%。GPU のある Mac では描画側はもっと軽いはず(推測、未計測)。
 
 未実装: 範囲選択・コピー、検索、ファイルを開くダイアログ、ハイライト・LSP のアプリへの組み込み、巨大 1 行の折返し。
+
+## サンプルアプリ(GPUI 版)
+
+[GPUI](https://github.com/zed-industries/gpui)(Zed の UI フレームワーク、Apache-2.0、crates.io の 0.3.0)で描く、WebView を使わない版。1 つの実行ファイルがエディタとログビューアを兼ねる。
+
+前提: 最新の stable Rust(GPUI は最低バージョンを約束していない)。Mac は Xcode の Metal ツールチェーン。無ければ `--features runtime_shaders`。Linux は `libxkbcommon-x11-dev` `libwayland-dev` `libx11-xcb-dev` など。
+
+```
+cargo build --release -p kujira-gpui
+./target/release/kujira-gpui some.txt                 # 編集
+adb logcat | ./target/release/kujira-gpui             # 末尾追従(読み取り専用)
+./target/release/kujira-gpui --ime-log some.txt       # IME から届いた内容を stderr へ
+```
+
+設計:
+- コアを直接呼ぶ(IPC も JS 側の写しもない)。1 フレームごとに見えている行だけを `Document::lines` で取り出して整形・描画する。
+- 描き直すのは入力・スクロール・行数の変化があった時だけ(行数は 100ms ごとに確認)。
+- IME には「キャレットのある行」を 1 つの文書として見せる(UTF-16)。未確定文字列は文書に入れず重ねて描き(下線、変換中の文節は太線)、確定時に 1 回だけ `replace` する。変換開始時に選択範囲があれば、先に別の編集として消す。
+- 1 行の表示は 8KiB まで(超えた分は省略表示)。コピーは 64MiB まで。
+- 範囲選択・コピー・切り取り・貼り付け、ダブルクリックの単語選択、スクロールバーあり。
+
+計測(2026-12-25、Linux クラウドコンテナ + Xvfb、GPU なしのソフトウェア描画):
+- RSS: 小さいファイル 173MB、1GB / 879 万行を開いて 173MB、末尾へ飛んで編集後 174MB。
+- CPU: 放置時 0.8%、1000 行/秒の流し込みで 17.8%(1 プロセス、10 回/秒の描き直し)。
+- 実行ファイルは strip 後 29MB。
+
+確認できていないこと:
+- **Mac での起動と、本物の日本語 IME での入力**。IME 処理は GPUI のテスト環境でイベントを直接渡して確認しただけ(`cargo test -p kujira-gpui`)。Linux の仮想画面で ibus / fcitx5 + Mozc も試したが、IME がつながらず確認できなかった。
+- Windows(コアの保存処理が未対応)。
+
+未実装: 未保存のまま閉じる時の確認、検索、行番号ジャンプ、ファイルを開くダイアログ、ハイライト・LSP、折返し、連続入力の Undo 結合。
 
 ## コアの構成(`crates/kujira-core`)
 

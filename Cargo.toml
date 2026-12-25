@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kujira-core", "crates/kujira-lsp", "crates/kujira-highlight", "apps/editor", "apps/logview"]
+members = ["crates/kujira-core", "crates/kujira-lsp", "crates/kujira-highlight", "apps/editor", "apps/logview", "apps/gpui"]
 
 [workspace.package]
 edition = "2024"
